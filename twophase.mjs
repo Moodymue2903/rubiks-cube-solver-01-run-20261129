@@ -267,6 +267,8 @@ export function initTables() {
       T.merge[x * 336 + y] = v === -1 ? -1 : COORD.URtoDF.get(b);
     }
   }
+  T.sliceMove = new Int16Array(N_SLICE1 * 18);
+  for (let sl = 0; sl < N_SLICE1; sl++) for (let m = 0; m < 18; m++) T.sliceMove[sl * 18 + m] = (T.FRtoBR[sl * 24 * 18 + m] / 24) | 0;
   const all = Array.from({ length: 18 }, (_, m) => m);
   T.sliceTwist = pruningTable(N_SLICE1 * N_TWIST, all, (i, m) => {
     const slice = i % N_SLICE1;
@@ -318,9 +320,18 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
   let spent = 0;
   let stop = false;
 
-  const dist1 = (flip, twist, slice) => Math.max(T.sliceFlip[N_SLICE1 * flip + slice], T.sliceTwist[N_SLICE1 * twist + slice]);
-  const dist2 = (urtodf, urftodlf, frtobr, parity) =>
-    Math.max(T.sliceURtoDFParity[(N_SLICE2 * urtodf + frtobr) * 2 + parity], T.sliceURFtoDLFParity[(N_SLICE2 * urftodlf + frtobr) * 2 + parity]);
+  const flipT = T.flip, twistT = T.twist, frT = T.FRtoBR, urfT = T.URFtoDLF, urdfT = T.URtoDF;
+  const urulT = T.URtoUL, ubdfT = T.UBtoDF, mergeT = T.merge, sFlip = T.sliceFlip, sTwist = T.sliceTwist;
+  const sURDF = T.sliceURtoDFParity, sURF = T.sliceURFtoDLFParity, sliceMove = T.sliceMove;
+  const dist1 = (flip, twist, slice) => {
+    const a = sFlip[N_SLICE1 * flip + slice], b = sTwist[N_SLICE1 * twist + slice];
+    return a > b ? a : b;
+  };
+  const dist2 = (urtodf, urftodlf, frtobr, parity) => {
+    const a = sURDF[(N_SLICE2 * urtodf + frtobr) * 2 + parity];
+    const b = sURF[(N_SLICE2 * urftodlf + frtobr) * 2 + parity];
+    return a > b ? a : b;
+  };
 
   function phase2(depth, togo, urtodf, urftodlf, frtobr, parity, last) {
     if (++spent > nodes) {
@@ -333,7 +344,7 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
     for (let k = 0; k < next.length; k++) {
       const m = next[k];
       path[depth] = m;
-      if (phase2(depth + 1, togo - 1, T.URtoDF[urtodf * 18 + m], T.URFtoDLF[urftodlf * 18 + m], T.FRtoBR[frtobr * 18 + m], PARITY_MOVE[parity][m], (m / 3) | 0)) return true;
+      if (phase2(depth + 1, togo - 1, urdfT[urtodf * 18 + m], urfT[urftodlf * 18 + m], frT[frtobr * 18 + m], PARITY_MOVE[parity][m], (m / 3) | 0)) return true;
       if (stop) return false;
     }
     return false;
@@ -347,13 +358,13 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
     let ubtodf = ubtodf0;
     for (let i = 0; i < d1; i++) {
       const m = path[i];
-      urftodlf = T.URFtoDLF[urftodlf * 18 + m];
-      frtobr = T.FRtoBR[frtobr * 18 + m];
+      urftodlf = urfT[urftodlf * 18 + m];
+      frtobr = frT[frtobr * 18 + m];
       parity = PARITY_MOVE[parity][m];
-      urtoul = T.URtoUL[urtoul * 18 + m];
-      ubtodf = T.UBtoDF[ubtodf * 18 + m];
+      urtoul = urulT[urtoul * 18 + m];
+      ubtodf = ubdfT[ubtodf * 18 + m];
     }
-    const urtodf = T.merge[urtoul * 336 + ubtodf];
+    const urtodf = mergeT[urtoul * 336 + ubtodf];
     const last = d1 === 0 ? 6 : (path[d1 - 1] / 3) | 0;
     const d2min = dist2(urtodf, urftodlf, frtobr, parity);
     for (let d2 = d2min; d1 + d2 < bestLen; d2++) {
@@ -381,7 +392,7 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
     for (let k = 0; k < next.length; k++) {
       const m = next[k];
       path[depth] = m;
-      phase1(depth + 1, togo - 1, T.flip[flip * 18 + m], T.twist[twist * 18 + m], (T.FRtoBR[slice * 24 * 18 + m] / 24) | 0, (m / 3) | 0);
+      phase1(depth + 1, togo - 1, flipT[flip * 18 + m], twistT[twist * 18 + m], sliceMove[slice * 18 + m], (m / 3) | 0);
       if (stop) return;
     }
   }

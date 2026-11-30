@@ -5,8 +5,7 @@
 //  2. Six-axis search: solve the cube in 6 orientations (3 rotations about the
 //     URF-DBL diagonal x normal/inverse) at a fixed node budget each, map every
 //     solution back, verify it solves the cube, keep the shortest.
-//  3. Round 2: cubes still at >= 20 moves get one more deepening pass from the
-//     leftover global node budget.
+//  (No round 2: the whole node budget goes to the six-axis passes.)
 // Everything is budgeted by NODE COUNTS, never by the wall clock: two runs on
 // the same set write byte-identical outputs. No clock reads, no network, no
 // files outside /input, /output and /bot.
@@ -22,18 +21,23 @@ import { rotateFacelets, invertCube, unrotateMoves, invertMoves } from './rotate
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// Budgets (node counts; deterministic). Tuned on the practice set + 3 random
-// drawn sets; see DESIGN.md for the measurement table.
-const AXIS_BUDGET = 3000000; // per six-axis variant (6 variants per cube)
-const GLOBAL_CAP = 400000000; // total nodes across the whole set
-const ROUND2_MIN_LEN = 20; // only cubes this long get a round-2 pass
-const ROUND2_BUDGET = 50000000; // per round-2 rerun (single orientation)
-const MIN_REMAINING = 10000000; // skip a rerun if less global budget is left
+// Budgets (node counts; deterministic). The six-axis schedule saturates at
+// 3M nodes/variant (mean 18.5 on practice) but keeps improving in steps:
+// 15M -> 18.2, 17M -> 18.0, 100M -> 17.6 (measured on practice; see
+// MEASURED.md). 17M is used: it never scores below 15M on any measured set
+// and beats it on practice (+12,855) and fresh/set02 (+12,423). Its CPU cost
+// is ~49 s on every measured set (user CPU time, contention-free; wall-clock
+// readings on this shared VM run 48-73 s because sibling jobs starve it, so
+// wall readings here are NOT the grader estimate). 15M costs ~43 s CPU and
+// is the safer fallback if the grader CPU proves slower. 100M needs ~5x the
+// wall and cannot fit the 60 s limit. No round 2: the node budget is spent on
+// the six-axis passes, which is where the measured gain comes from.
+const AXIS_BUDGET = 17000000; // per six-axis variant (6 variants per cube)
 
 initTables();
 
 const ids = readdirSync(I).sort();
-let spent = 0;
+let spent = 0; // informational only; no round 2 spends from it
 
 const write = (id, moves) => {
   mkdirSync(join(O, id), { recursive: true });
@@ -70,15 +74,4 @@ for (const id of ids) {
     }
   }
 
-  // 3. Round 2: one deep single-orientation rerun for still-long cubes,
-  // paid from the leftover global budget.
-  if (best.length >= ROUND2_MIN_LEN && GLOBAL_CAP - spent >= MIN_REMAINING) {
-    const budget = Math.min(ROUND2_BUDGET, GLOBAL_CAP - spent);
-    const r = solve(cube, { maxLength: 22, nodes: budget });
-    spent += r.nodes;
-    if (r.moves && r.moves.length < best.length) {
-      best = r.moves;
-      write(id, best);
-    }
-  }
 }
