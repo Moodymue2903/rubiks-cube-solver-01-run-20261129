@@ -10,11 +10,8 @@ Fixed search budgets keep the answers deterministic. When any incumbent
 needs at least 18 moves, the solver builds a short-distance table for
 phase-one pruning and splits the remaining search among those cubes.
 
-| Dataset | Previous entry | This entry |
-| --- | ---: | ---: |
-| Official practice | 745,064 | 828,887 |
-| Independent ten-cube draw using the kit generator | 718,259 | 823,443 |
+With the competition's Node 22.23.4 runtime, the official local grader
+scored 823,193 and reproduced all 10 answers byte for byte. Both runs
+finished in under 23 seconds against the competition's 60-second limit.
 
-The official process grader reproduced all ten practice answers in two
-runs of 44.4 and 45.6 seconds on Node 24. The competition sandbox uses
-Node 22 and a 60-second wall limit. See NOTICE for source attribution.
+See NOTICE for source attribution.

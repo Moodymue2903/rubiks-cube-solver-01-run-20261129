@@ -543,8 +543,8 @@ var min2phase = (function() {
 	}
 	CoordCube.prototype.doMovePrun = function(cc, m, isPhase1) {
 		this.slice = SliceMove[cc.slice * N_MOVES + m];
-		this.flip = FlipMove[(cc.flip >> 3) * N_MOVES + Sym8Move[m << 3 | cc.flip & 7]] ^ (cc.flip & 7);
-		this.twst = TwstMove[(cc.twst >> 3) * N_MOVES + Sym8Move[m << 3 | cc.twst & 7]] ^ (cc.twst & 7);
+		this.flip = FastFlip[cc.flip * 18 + m];
+		this.twst = FastTwist[cc.twst * 18 + m];
 		this.prun = Math.max(
 			getPruningMax(SliceTwstPrunMax, SliceTwstPrun,
 				(this.twst >> 3) * N_SLICE + SliceConj[this.slice << 3 | this.twst & 7]),
@@ -556,8 +556,8 @@ var min2phase = (function() {
 	}
 	CoordCube.prototype.doMovePrunConj = function(cc, m) {
 		m = SymMove[3][m];
-		this.flipc = FlipMove[(cc.flipc >> 3) * N_MOVES + Sym8Move[m << 3 | cc.flipc & 7]] ^ (cc.flipc & 7);
-		this.twstc = TwstMove[(cc.twstc >> 3) * N_MOVES + Sym8Move[m << 3 | cc.twstc & 7]] ^ (cc.twstc & 7);
+		this.flipc = FastFlip[cc.flipc * 18 + m];
+		this.twstc = FastTwist[cc.twstc * 18 + m];
 		return getPruningMax(TwstFlipPrunMax, TwstFlipPrun,
 			(this.twstc >> 3) << 11 | FlipS2RF[this.flipc ^ (this.twstc & 7)]);
 	}
@@ -1322,9 +1322,25 @@ var min2phase = (function() {
 		);
 	}
 
+	// Store transitions for each symmetry-encoded orientation directly.
+	var FastFlip, FastTwist;
+	function expandMoves(moves, size) {
+		var expanded = new Uint16Array(size * 8 * 18);
+		for (var coordinate = 0; coordinate < size * 8; coordinate++) {
+			var symmetry = coordinate & 7;
+			for (var move = 0; move < 18; move++) {
+				expanded[coordinate * 18 + move] =
+					moves[(coordinate >> 3) * 18 + Sym8Move[move << 3 | symmetry]] ^ symmetry;
+			}
+		}
+		return expanded;
+	}
+
 	function initPrunTables() {
 		if (InitPrunProgress < 0) {
 			initBasic();
+			FastFlip = expandMoves(FlipMove, N_FLIP_SYM);
+			FastTwist = expandMoves(TwstMove, N_TWST_SYM);
 			InitPrunProgress = 0;
 		}
 		if (InitPrunProgress == 0) {

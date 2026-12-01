@@ -48,20 +48,20 @@ function improve(entry, limit, premoves, phaseFloor, rotation, inverse) {
 }
 
 for (const entry of entries) {
-  improve(entry, 4_000_000, 12, 7, 0, false);
+  improve(entry, 2_900_000, 12, 7, 0, false);
   if (!entry.best) save(entry, solve(entry.cube, { maxLength: 30, first: true }).moves);
 }
 
 // Spend extra search on longer solutions first. Round budgets are independent
 // of input order and run speed, and every round retains the shortest valid answer.
 for (const [limit, premoves, phaseFloor, rotation, inverse] of [
-  [2_000_000, 3, 7, 1, false],
-  [2_000_000, 6, 5, 2, true],
-  [1_000_000, 5, 9, 1, true],
+  [750_000, 3, 7, 1, false],
+  [750_000, 6, 5, 2, true],
+  [400_000, 5, 9, 1, true],
 ]) {
   const ordered = entries.slice().sort((a, b) => b.best.length - a.best.length || a.id.localeCompare(b.id));
   for (const entry of ordered) {
-    if (entry.best.length > 14) improve(entry, limit, premoves, phaseFloor, rotation, inverse);
+    if (entry.best.length >= 17) improve(entry, limit, premoves, phaseFloor, rotation, inverse);
   }
 }
 
@@ -70,8 +70,8 @@ const difficult = entries
   .filter((entry) => entry.best.length >= 18)
   .sort((a, b) => b.best.length - a.best.length || a.id.localeCompare(b.id));
 if (difficult.length) {
-  min2phase.initG1(8);
-  const share = Math.floor(20_000_000 / difficult.length);
+  min2phase.initG1(7);
+  const share = Math.floor(7_000_000 / difficult.length);
   for (const entry of difficult) {
     improve(entry, share, 12, 7, 0, false);
   }
