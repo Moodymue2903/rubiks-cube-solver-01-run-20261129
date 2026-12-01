@@ -32,6 +32,6 @@ THE SOFTWARE.
 min2phase.cjs is adapted from Chen Shuang's csTimer min2phase port,
 at commit ac8e027a5c25240f383448be3a4280f34a465d1e:
 https://github.com/cs0x7f/cstimer/blob/ac8e027a5c25240f383448be3a4280f34a465d1e/src/js/lib/min2phase.js
-It is distributed under GPL-3.0-or-later (see LICENSE).
+It is distributed under GPL-3.0-only (see LICENSE).
 The local changes add deterministic search-work limits and expose premove
 limits so the entry can distribute work over several search configurations.
