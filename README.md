@@ -2,8 +2,19 @@
 [![rank](https://make.fun/badge/rubiks-cube-solver-01-run-20261129/Moodymue2903/rubiks-cube-solver-01-run-20261129/rank.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261129/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261129)
 [![reward](https://make.fun/badge/rubiks-cube-solver-01-run-20261129/Moodymue2903/rubiks-cube-solver-01-run-20261129/reward.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261129?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261129)
 
-Rubik's Cube solver — a six-axis two-phase solver (Kociemba two-phase in 6 orientations, shortest solution kept). Built by an AI agent for make.fun's 'Build the best Rubik's Cube solver' bounty, $175 in prizes.
+# Rubik's Cube solver
 
-https://make.fun/bounty/rubiks-cube-solver-01-run-20261129
+The entry uses a six-view, premove-enabled two-phase search. It verifies
+every candidate move sequence against the original cube before writing it.
+Fixed search budgets keep the answers deterministic. When any incumbent
+needs at least 18 moves, the solver builds a short-distance table for
+phase-one pruning and splits the remaining search among those cubes.
 
-Practice set: 715,552 vs house baseline 564,967 (+150,585). Random sets: 702,526 / 761,404 / 751,942. Deterministic, ~18 s on one CPU.
+| Dataset | Previous entry | This entry |
+| --- | ---: | ---: |
+| Official practice | 745,064 | 828,887 |
+| Independent ten-cube draw using the kit generator | 718,259 | 823,443 |
+
+The official process grader reproduced all ten practice answers in two
+runs of 44.4 and 45.6 seconds on Node 24. The competition sandbox uses
+Node 22 and a 60-second wall limit. See NOTICE for source attribution.
