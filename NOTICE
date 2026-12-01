@@ -35,3 +35,6 @@ https://github.com/cs0x7f/cstimer/blob/ac8e027a5c25240f383448be3a4280f34a465d1e/
 It is distributed under GPL-3.0-only (see LICENSE).
 The local changes add deterministic search-work limits and expose premove
 limits so the entry can distribute work over several search configurations.
+The challenge variant adds per-view depth limits and independent budgets
+for the deep phase-one searches. shorten.mjs is the local move-window
+meet-in-the-middle pass.

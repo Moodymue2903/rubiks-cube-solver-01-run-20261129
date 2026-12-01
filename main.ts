@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import min2phase from './min2phase.cjs';
 import { Cube, moveName } from './cube.mjs';
 import { solve } from './twophase.mjs';
+import { shorten } from './shorten.mjs';
 import { invertCube, invertMoves, rotateFacelets, unrotateMoves } from './rotate.mjs';
 
 const input = process.env.MAKEFUN_INPUT_DIR ?? '/input';
@@ -28,8 +29,9 @@ function save(entry, moves) {
   writeFileSync(join(output, entry.id, 'solution.txt'), moves.map(moveName).join(' ') + '\n');
 }
 
-function improve(entry, limit, premoves, phaseFloor, rotation, inverse) {
+function improve(entry, limit, premoves, phaseFloor, rotation, inverse, settings = {}) {
   const search = new min2phase.Search();
+  Object.assign(search, settings);
   search.workLimit = limit;
   search.preLimit = premoves;
   search.preFloor = phaseFloor;
@@ -38,7 +40,7 @@ function improve(entry, limit, premoves, phaseFloor, rotation, inverse) {
     rotateFacelets(facelets, rotation),
     entry.best ? entry.best.length - 1 : 22,
     Infinity,
-    Infinity,
+    settings.firstSolution ? 0 : Infinity,
   );
   if (text.startsWith('Error')) return;
   const parsed = text.trim() ? text.trim().split(/\s+/).map((name) => names.indexOf(name)) : [];
@@ -48,7 +50,8 @@ function improve(entry, limit, premoves, phaseFloor, rotation, inverse) {
 }
 
 for (const entry of entries) {
-  improve(entry, 2_900_000, 12, 7, 0, false);
+  improve(entry, 100_000, 12, 7, 0, false, { firstSolution: true });
+  improve(entry, 2_800_000, 12, 7, 0, false);
   if (!entry.best) save(entry, solve(entry.cube, { maxLength: 30, first: true }).moves);
 }
 
@@ -71,8 +74,14 @@ const difficult = entries
   .sort((a, b) => b.best.length - a.best.length || a.id.localeCompare(b.id));
 if (difficult.length) {
   min2phase.initG1(7);
-  const share = Math.floor(7_000_000 / difficult.length);
+  const share = Math.floor(7_000_000 / (difficult.length * 6));
   for (const entry of difficult) {
-    improve(entry, share, 12, 7, 0, false);
+    for (let view = 0; view < 6; view++) {
+      improve(entry, share, 4, 6, 0, false, { depthFloor: 12, viewStart: view, viewEnd: view + 1 });
+    }
   }
 }
+
+// Replace any local move window for which the meet-in-the-middle search
+// found a shorter equivalent, then verify the full answer again.
+for (const entry of entries) save(entry, shorten(entry.best));

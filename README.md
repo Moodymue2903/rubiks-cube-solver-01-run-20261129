@@ -4,14 +4,11 @@
 
 # Rubik's Cube solver
 
-The entry uses a six-view, premove-enabled two-phase search. It verifies
-every candidate move sequence against the original cube before writing it.
-Fixed search budgets keep the answers deterministic. When any incumbent
-needs at least 18 moves, the solver builds a short-distance table for
-phase-one pruning and splits the remaining search among those cubes.
+The solver seeds a legal solution, then runs a bounded six-view search
+with premoves. For harder cubes it splits the deep phase-one budget
+among the six views so that each orientation gets time. A radius-four
+meet-in-the-middle pass shortens move windows when it finds an equivalent
+sequence. Every accepted change is checked on the original cube.
 
-With the competition's Node 22.23.4 runtime, the official local grader
-scored 823,193 and reproduced all 10 answers byte for byte. Both runs
-finished in under 23 seconds against the competition's 60-second limit.
-
+Search budgets count work and are independent of elapsed time.
 See NOTICE for source attribution.

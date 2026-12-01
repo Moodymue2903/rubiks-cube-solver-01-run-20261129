@@ -675,7 +675,9 @@ var min2phase = (function() {
 			this.phase1Cubie[0].init(cc.ca, cc.ea) /* = cc*/ ;
 			this.allowShorter = this.depth1 == (this.preFloor ?? MIN_P1LENGTH_PRE) && this.preMoveLen != 0;
 
-			if (this.nodeUD[this.depth1 + 1].setWithPrun(cc, this.depth1) &&
+			var root = this.nodeUD[this.depth1 + 1];
+			if (root.setWithPrun(cc, this.depth1) &&
+				(!G1Distances || this.depth1 > G1Depth || exactG1(root) <= this.depth1) &&
 				this.phase1(this.nodeUD[this.depth1 + 1], this.depth1, -1) == 0) {
 				return 0;
 			}
@@ -711,8 +713,8 @@ var min2phase = (function() {
 	}
 
 	Search.prototype.search = function() {
-		for (this.length1 = this.isRec ? this.length1 : 0; this.length1 < this.sol; this.length1++) {
-			for (this.urfIdx = this.isRec ? this.urfIdx : 0; this.urfIdx < 6; this.urfIdx++) {
+		for (this.length1 = this.isRec ? this.length1 : (this.depthFloor ?? 0); this.length1 < this.sol; this.length1++) {
+			for (this.urfIdx = this.isRec ? this.urfIdx : (this.viewStart ?? 0); this.urfIdx < (this.viewEnd ?? 6); this.urfIdx++) {
 				if ((this.conjMask & 1 << this.urfIdx) != 0) {
 					continue;
 				}
